@@ -334,7 +334,7 @@
   });
   // Broad prompts built by pooling the lists above. An answer keeps the
   // lowest point value it has anywhere, since that is where it is best known.
-  function pool(id, q, ids) {
+  function pool(id, q, ids, keep) {
     const best = new Map(); // display name -> { pts, aliases }
     g.TRIVIA.filter((p) => ids.includes(p.id.slice(2)) && p.cat === 'op').forEach((p) => {
       for (const k of Object.keys(p.a)) p.a[k].forEach((raw) => {
@@ -347,7 +347,7 @@
     });
     const t = {};
     best.forEach((e, name) => { (t[e.pts] = t[e.pts] || []).push([name].concat([...e.al].filter((x) => x !== name)).join('|')); });
-    g.TRIVIA.push({ cat: 'op', id: 'o-' + id, q, a: t });
+    g.TRIVIA.push({ cat: 'op', id: 'o-' + id, q, a: t, keep: !!keep }); // keep = exempt from the size cap
   }
   const CREWS = ['crew', 'wb', 'roger', 'beasts', 'bigmom', 'baroque', 'donquixote', 'blackbeard', 'redhair', 'heartkid', 'fleet', 'eastblue', 'worstgen', 'warlord', 'yonko'];
   const PEOPLE = CREWS.concat(['logia', 'zoan', 'paramecia', 'admiral', 'marine', 'cp', 'revo', 'fishman', 'mink', 'conq', 'sword', 'scabbards', 'giant', 'nobles', 'royal', 'impel', 'skypiea', 'water7', 'billion', 'egghead', 'beaten', 'wano']);
@@ -358,7 +358,7 @@
   pool('anyvillain', 'Name a villain Luffy or the Straw Hats have fought', ['beaten', 'eastblue', 'baroque', 'cp', 'donquixote', 'beasts', 'bigmom', 'blackbeard']);
   pool('strong', 'Name a Warlord, Emperor, admiral or member of the Worst Generation', ['warlord', 'yonko', 'admiral', 'worstgen']);
   pool('saga1', 'Name a character from the East Blue, Alabasta or Skypiea sagas', ['eastblue', 'baroque', 'skypiea']);
-  pool('newworld', 'Name a character from Dressrosa, Whole Cake Island, Wano or Egghead', ['donquixote', 'fleet', 'bigmom', 'beasts', 'wano', 'egghead', 'scabbards']);
+  pool('newworld', 'Name a character from Dressrosa, Whole Cake Island, Wano or Egghead', ['donquixote', 'fleet', 'bigmom', 'beasts', 'wano', 'egghead', 'scabbards'], true);
   pool('nonhuman', 'Name a fish-man, mink, giant or animal character', ['fishman', 'mink', 'giant', 'pets']);
   pool('place', 'Name a One Piece island, location or story arc', ['island', 'arcs']);
 
