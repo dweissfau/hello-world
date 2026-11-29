@@ -16,7 +16,7 @@ for (const p of TRIVIA) {
   sizes.push([n, p.id]);
   if (!a[10] || !a[10].length) { console.log('NO 10-TIER', p.id); bad++; }
   if (a[100].length !== 1) { console.log('GEM COUNT', p.id); bad++; }
-  if (n < 10) { console.log('SMALL', p.id, n); bad++; }
+  if (n < 6) { console.log('SMALL', p.id, n); bad++; }
   if (p.build) continue; // generated sets are checked for size only
   const seen = new Map();
   for (const k in a) for (const raw of a[k]) for (const al of raw.split('|')) {

@@ -114,6 +114,6 @@ Jeremy Sochan|B|2025|3|
   });
 
   // Too few possible answers to be fun.
-  const DROP = ['k-allstar', 'k-nova', 'k-uk', 'k-rookie', 'k-40', 'k-playoffteam', 'k-long'];
+  const DROP = ['k-allstar', 'k-nova', 'k-uk'];
   for (let i = g.TRIVIA.length - 1; i >= 0; i--) if (DROP.includes(g.TRIVIA[i].id)) g.TRIVIA.splice(i, 1);
 })(globalThis);
