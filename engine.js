@@ -138,7 +138,7 @@
     if (!key) return null;
     const map = index(p);
     if (map.has(key)) return map.get(key);
-    const max = key.length >= 10 ? 2 : key.length >= 5 ? 1 : 0;
+    const max = key.length >= 14 ? 3 : key.length >= 7 ? 2 : key.length >= 5 ? 1 : 0;
     if (!max) return null;
     let best = null, bestD = max + 1, tie = false;
     map.forEach((e, k) => {
