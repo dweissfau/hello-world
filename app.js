@@ -185,15 +185,25 @@
         step();
       }
 
+      // An exact answer locks at once. A near miss is corrected in the box
+      // first, and pressing Enter again confirms it (or the player edits it).
       const tryAnswer = (typed) => {
         if (!typed || !st.deadline) return;
-        const hit = E.match(p, typed);
+        const hit = E.exact(p, typed);
         if (hit) return lock({ pts: hit.pts, ans: hit.display });
+        const near = E.match(p, typed);
+        const fix = near ? near.display : E.suggest(p, typed);
+        if (fix) {
+          ans.value = fix;
+          ans.focus();
+          ans.setSelectionRange(fix.length, fix.length);
+          say.className = 'say fix';
+          say.innerHTML = `<b>“${esc(typed)}” → “${esc(fix)}”</b><br><span>press Enter again to confirm · or edit</span>`;
+          return;
+        }
         if (!st.misses.includes(typed)) { st.misses.push(typed); save(); drawMisses(); }
-        const maybe = E.suggest(p, typed);
         say.className = 'say bad';
-        say.innerHTML = `"${esc(typed)}" is not on the list.` + (maybe ? ` Did you mean <button type="button" class="link" id="dym">${esc(maybe)}</button>?` : ' Try another.');
-        if (maybe) document.getElementById('dym').onclick = () => tryAnswer(maybe);
+        say.textContent = `"${typed}" is not on the list. Try another.`;
         ans.classList.remove('shake'); void ans.offsetWidth; ans.classList.add('shake');
         ans.value = '';
         ans.focus();
@@ -388,7 +398,7 @@
         <h2>How to play</h2>
         <ol class="how">
           <li>Pick a mode. Each one gives you <b>7 prompts</b> a day, like "Name a Jets first-round pick".</li>
-          <li>You get three seconds to read the prompt, then <b>25 seconds</b> to type one answer. Spelling can be a little off, and last names are fine.</li>
+          <li>You get three seconds to read the prompt, then <b>25 seconds</b> to type one answer. If your spelling is close, the box corrects it and you press Enter again to confirm.</li>
           <li>A guess that isn't on the list costs nothing. Keep guessing until the clock runs out.</li>
           <li>Your first accepted answer locks in. <b>The rarer it is, the more it scores.</b> Each prompt has exactly one Unicorn answer worth 100.</li>
           <li>After question 7 the recap unlocks every accepted answer for each prompt.</li>

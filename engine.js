@@ -150,6 +150,12 @@
     return best && !tie ? best : null;
   }
 
+  // Only a guess that spells an accepted answer or alias exactly.
+  function exact(p, typed) {
+    const key = norm(typed);
+    return (key && index(p).get(key)) || null;
+  }
+
   // "Did you mean" for a guess that is part of a real answer.
   function suggest(p, typed) {
     const key = norm(typed);
@@ -231,6 +237,6 @@
 
   g.ENGINE = {
     EPOCH, PER_ROUND, SECONDS, MODES, CATS, TIERS, tierOf,
-    today, dayNum, addDays, norm, match, suggest, promptsFor, answers, count, listing, easiest,
+    today, dayNum, addDays, norm, match, exact, suggest, promptsFor, answers, count, listing, easiest,
   };
 })(globalThis);

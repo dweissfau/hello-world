@@ -187,3 +187,6 @@ details { margin-top: 6px; }
 summary { cursor: pointer; color: var(--dim); font-size: 13px; }
 .lst { font-size: 13px; margin-top: 8px; line-height: 1.6; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .meter i { transition: none; } }
+.say.fix { color: var(--text); text-align: center; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.say.fix b { color: var(--c, var(--accent)); overflow-wrap: anywhere; }
+.say.fix span { font-size: 12px; color: var(--dim); letter-spacing: .04em; }
