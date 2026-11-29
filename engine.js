@@ -36,14 +36,17 @@
   const addDays = (d, n) => new Date(toUTC(d) + n * 86400000).toISOString().slice(0, 10);
 
   // ---- text matching ----
+  const ROMAN = { ii: '2', iii: '3', iv: '4', vi: '6', vii: '7', viii: '8', ix: '9' };
   function norm(s) {
     return String(s)
-      .normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
       .replace(/&/g, ' and ')
       .replace(/[^a-z0-9 ]+/g, ' ')
       .replace(/\b(no mi|fruit)\b\s*$/, '')
       .replace(/^\s*the\s+/, '')
+      .replace(/\b(part|vol|volume|chapter|episode)\s+(?=\w+\s*$|\w+\s)/g, ' ')
+      .replace(/\b(ii|iii|iv|vi|vii|viii|ix)\b/g, (m) => ROMAN[m])
       .replace(/\s+/g, '');
   }
   function lev(a, b, max) {
@@ -62,11 +65,37 @@
     return prev[b.length];
   }
 
+  // Answers for a prompt as { points: ["Name|alias", ...] }. Big prompts build
+  // theirs on first use. Every prompt ends up with exactly one 100-point gem.
+  function answers(p) {
+    if (p._a) return p._a;
+    const src = p.a || p.build();
+    const a = {};
+    for (const k of Object.keys(src)) if (src[k].length) a[k] = src[k].slice();
+    const top = Math.max.apply(null, Object.keys(a).map(Number));
+    const pool = a[100] || a[top];
+    const gem = pool[hash(p.id) % pool.length];
+    if (a[100]) {
+      const rest = a[100].filter((x) => x !== gem);
+      if (rest.length) a[85] = (a[85] || []).concat(rest);
+    } else if (pool.length > 1) {
+      a[top] = pool.filter((x) => x !== gem);
+    } else delete a[top];
+    a[100] = [gem];
+    p._a = a;
+    return a;
+  }
+  function count(p) {
+    const a = answers(p);
+    return Object.keys(a).reduce((n, k) => n + a[k].length, 0);
+  }
+
   // Build normalized-key -> {display, pts} for one prompt, including
   // automatic aliases (last names, subtitles, halves of doubled fruit names).
   const SUFFIX = /^(jr|sr|ii|iii|iv|v)$/;
   function index(p) {
     if (p._idx) return p._idx;
+    const a = answers(p);
     const map = new Map();
     const auto = new Map(); // key -> entry, or null when two answers share it
     const add = (key, e) => { if (key && !map.has(key)) map.set(key, e); };
@@ -74,11 +103,11 @@
       if (!key || key.length < 3) return;
       auto.set(key, auto.has(key) && auto.get(key) !== e ? null : e);
     };
-    for (const k of Object.keys(p.a)) {
-      for (const raw of p.a[k]) {
+    for (const k of Object.keys(a).map(Number).sort((x, y) => x - y)) {
+      for (const raw of a[k]) {
         const al = raw.split('|');
-        const e = { display: al[0], pts: Number(k) };
-        al.forEach((a) => add(norm(a), e));
+        const e = { display: al[0], pts: k };
+        al.forEach((x) => add(norm(x), e));
         const main = al[0];
         if (p.ln) {
           const w = main.replace(/[.,]/g, '').split(/\s+/).filter((x) => !SUFFIX.test(x.toLowerCase()));
@@ -88,12 +117,14 @@
           }
         }
         if (p.fruit) {
-          al.forEach((a) => {
-            const w = a.split(/[\s-]+/);
+          al.forEach((x) => {
+            const w = x.split(/[\s-]+/);
             if (w.length === 2 && w[0].toLowerCase() === w[1].toLowerCase()) addAuto(norm(w[0]), e);
           });
         }
-        if (main.includes(':')) main.split(':').forEach((part) => { if (norm(part).length >= 5) addAuto(norm(part), e); });
+        if (/[:\u2013]| - /.test(main)) {
+          main.split(/:|\u2013| - /).forEach((part) => { if (norm(part).length >= 5) addAuto(norm(part), e); });
+        }
       }
     }
     auto.forEach((e, key) => { if (e) add(key, e); });
@@ -117,6 +148,17 @@
       else if (d === bestD && best && e !== best) tie = true;
     });
     return best && !tie ? best : null;
+  }
+
+  // "Did you mean" for a guess that is part of a real answer.
+  function suggest(p, typed) {
+    const key = norm(typed);
+    if (key.length < 4) return null;
+    let best = null;
+    index(p).forEach((e, k) => {
+      if (k.includes(key) && (!best || e.pts < best.pts || (e.pts === best.pts && e.display.length < best.display.length))) best = e;
+    });
+    return best ? best.display : null;
   }
 
   // ---- daily selection ----
@@ -143,27 +185,52 @@
     }
     return a;
   }
-  // Every mode deals its whole pool out 7 at a time before reshuffling, so a
-  // prompt cannot come back until every other prompt in that mode has been used.
+  // Each of the 7 slots first picks a category at random (so a mixed mode is
+  // an even mix), then takes the next prompt from that category's shuffled
+  // deck. A prompt cannot come back in a mode until the rest of its category
+  // has been used there.
+  const pools = {};
+  function poolOf(cat) {
+    return pools[cat] || (pools[cat] = g.TRIVIA.filter((p) => p.cat === cat).sort((a, b) => (a.id < b.id ? -1 : 1)));
+  }
+  function slotCats(mode, n) {
+    const r = rng(hash(mode.id + ':day:' + n));
+    return Array.from({ length: PER_ROUND }, () => mode.cats[Math.floor(r() * mode.cats.length)]);
+  }
   function promptsFor(modeId, day) {
     const mode = MODES.find((m) => m.id === modeId);
-    const pool = g.TRIVIA.filter((p) => mode.cats.includes(p.cat)).sort((a, b) => (a.id < b.id ? -1 : 1));
-    const perCycle = Math.floor(pool.length / PER_ROUND);
     const n = Math.max(0, dayNum(day));
-    const cycle = Math.floor(n / perCycle);
-    const slot = n % perCycle;
-    const deck = shuffled(pool, hash(modeId + ':' + cycle));
-    return deck.slice(slot * PER_ROUND, slot * PER_ROUND + PER_ROUND);
+    const used = {};
+    mode.cats.forEach((c) => (used[c] = 0));
+    for (let d = 0; d < n; d++) slotCats(mode, d).forEach((c) => (used[c] += 1));
+    const decks = {};
+    const picked = [];
+    slotCats(mode, n).forEach((c) => {
+      const pool = poolOf(c);
+      let at = used[c]++;
+      let p;
+      do { // never the same prompt twice in one round
+        const cycle = Math.floor(at / pool.length);
+        const deck = decks[c + cycle] || (decks[c + cycle] = shuffled(pool, hash(modeId + ':' + c + ':' + cycle)));
+        p = deck[at % pool.length];
+        at += 1;
+      } while (picked.includes(p));
+      picked.push(p);
+    });
+    return picked;
   }
 
-  // A few sample answers for the results screen.
-  function samples(p) {
-    const pick = (k, n) => (p.a[k] || []).slice(0, n).map((s) => s.split('|')[0]);
-    return { common: pick(10, 2), rare: pick(100, 2).length ? pick(100, 2) : pick(85, 2) };
+  // Display names per tier, for the results screen.
+  function listing(p) {
+    const a = answers(p);
+    return Object.keys(a).map(Number).sort((x, y) => x - y).map((k) => ({ pts: k, names: a[k].map((x) => x.split('|')[0]) }));
+  }
+  function easiest(p) {
+    return answers(p)[10][0].split('|')[0];
   }
 
   g.ENGINE = {
     EPOCH, PER_ROUND, SECONDS, MODES, CATS, TIERS, tierOf,
-    today, dayNum, addDays, norm, match, promptsFor, samples,
+    today, dayNum, addDays, norm, match, suggest, promptsFor, answers, count, listing, easiest,
   };
 })(globalThis);

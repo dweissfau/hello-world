@@ -175,7 +175,7 @@
     30: 'Brook; Trafalgar Law|Law; Shanks; Tashigi',
     60: "Kuina; Ryuma; Kinemon|Kin'emon; Kozuki Oden|Oden; Silvers Rayleigh|Rayleigh; Vista; Cavendish; Kyros; Issho|Fujitora; Shiryu|Shiliew; Kaku; Killer; King|Alber; Hatchan|Hachi",
     85: 'Koushirou|Koshiro; Rebecca; Hyouzou|Hyozo; Cabaji; Helmeppo; T-Bone|T Bone; Ohm; Diamante; Denjiro; Kawamatsu; Kikunojo|Kiku|Okiku; Ashura Doji|Shutenmaru; Dorry; Brogy|Broggy; Inuarashi|Dogstorm; Charlotte Cracker|Cracker; Kozuki Momonosuke|Momonosuke',
-    100: 'Shimotsuki Ushimaru|Ushimaru; Gyukimaru|Onimaru; Kamazo; S-Hawk|S Hawk; Momonga; Onigumo; Charlotte Amande|Amande; Charlotte Smoothie|Smoothie; Shimotsuki Yasuie|Yasuie; Nusjuro|Ethanbaron V. Nusjuro; Kanjuro; Gin',
+    100: 'Shimotsuki Ushimaru|Ushimaru; Gyukimaru|Onimaru; Kamazo; S-Hawk|S Hawk; Momonga; Onigumo; Charlotte Amande|Amande; Charlotte Smoothie|Smoothie; Shimotsuki Yasuie|Yasuie; Ethanbaron V. Nusjuro|Nusjuro; Kanjuro; Gin',
   });
 
   O('blades', 'Name a named sword (any owner)', {
@@ -306,7 +306,7 @@
     10: 'Wano|Wano Country|Land of Wano; Alabasta|Arabasta; Marineford|Paramount War|Summit War; Dressrosa; Enies Lobby',
     30: 'Whole Cake Island; Skypiea|Sky Island; Water 7|Water Seven; Thriller Bark; Arlong Park; Sabaody Archipelago|Sabaody; Impel Down; Fish-Man Island|Fishman Island; Punk Hazard; Egghead|Egghead Island; Elbaf|Elbaph',
     60: 'Zou; Baratie; Syrup Village; Romance Dawn; Loguetown; Little Garden; Drum Island|Drum Kingdom; Jaya; Long Ring Long Land|Davy Back Fight; Amazon Lily; Reverie|Levely; G-8|G8|Navarone',
-    85: "Orange Town; Whiskey Peak|Whisky Peak; Reverse Mountain; Post-War; Return to Sabaody; Warship Island; Ocean's Dream|Oceans Dream; Ice Hunter|Lovely Land; Z's Ambition|Zs Ambition; Silver Mine",
+    85: "Orange Town; Whiskey Peak|Whisky Peak; Reverse Mountain; Post-War; Return to Sabaody; Warship Island; Ocean's Dream|Oceans Dream; Ice Hunter; Z's Ambition|Zs Ambition; Silver Mine",
     100: "Post-Enies Lobby; Foxy's Return|Foxys Return; Spa Island; Caesar Retrieval; Marine Rookie; Cidre Guild; Uta's Past|Utas Past; Little East Blue; Ruluka Island|Rainbow Mist; Goat Island; Post-Alabasta",
   });
 
@@ -332,4 +332,37 @@
     85: 'Tsuru|Otsuru; Fukurokuju; Kamazo; Urashima; Gyukimaru|Onimaru; Kurozumi Higurashi|Higurashi; Kurozumi Semimaru|Semimaru; Daikoku; Hotei; Shimotsuki Ushimaru|Ushimaru',
     100: 'Omasa; Tsunagoro; Yatappe; Cho; Kisegawa; Minatomo; Hanzo; Bingo; Bongo; Bungo; Komachiyo; Hihimaru',
   });
+  // Broad prompts built by pooling the lists above. An answer keeps the
+  // lowest point value it has anywhere, since that is where it is best known.
+  function pool(id, q, ids) {
+    const best = new Map(); // display name -> { pts, aliases }
+    g.TRIVIA.filter((p) => ids.includes(p.id.slice(2)) && p.cat === 'op').forEach((p) => {
+      for (const k of Object.keys(p.a)) p.a[k].forEach((raw) => {
+        const al = raw.split('|');
+        const e = best.get(al[0]) || { pts: 999, al: new Set() };
+        e.pts = Math.min(e.pts, Number(k));
+        al.forEach((x) => e.al.add(x));
+        best.set(al[0], e);
+      });
+    });
+    const t = {};
+    best.forEach((e, name) => { (t[e.pts] = t[e.pts] || []).push([name].concat([...e.al].filter((x) => x !== name)).join('|')); });
+    g.TRIVIA.push({ cat: 'op', id: 'o-' + id, q, a: t });
+  }
+  const CREWS = ['crew', 'wb', 'roger', 'beasts', 'bigmom', 'baroque', 'donquixote', 'blackbeard', 'redhair', 'heartkid', 'fleet', 'eastblue', 'worstgen', 'warlord', 'yonko'];
+  const PEOPLE = CREWS.concat(['logia', 'zoan', 'paramecia', 'admiral', 'marine', 'cp', 'revo', 'fishman', 'mink', 'conq', 'sword', 'scabbards', 'giant', 'nobles', 'royal', 'impel', 'skypiea', 'water7', 'billion', 'egghead', 'beaten', 'wano']);
+  pool('anychar', 'Name any One Piece character', PEOPLE);
+  pool('anyfruituser', 'Name any Devil Fruit user', ['logia', 'zoan', 'paramecia']);
+  pool('anypirate', 'Name any pirate', CREWS);
+  pool('anygov', 'Name anyone who works for the World Government or the Marines', ['admiral', 'marine', 'cp', 'nobles', 'impel']);
+  pool('anyvillain', 'Name a villain Luffy or the Straw Hats have fought', ['beaten', 'eastblue', 'baroque', 'cp', 'donquixote', 'beasts', 'bigmom', 'blackbeard']);
+  pool('strong', 'Name a Warlord, Emperor, admiral or member of the Worst Generation', ['warlord', 'yonko', 'admiral', 'worstgen']);
+  pool('saga1', 'Name a character from the East Blue, Alabasta or Skypiea sagas', ['eastblue', 'baroque', 'skypiea']);
+  pool('newworld', 'Name a character from Dressrosa, Whole Cake Island, Wano or Egghead', ['donquixote', 'fleet', 'bigmom', 'beasts', 'wano', 'egghead', 'scabbards']);
+  pool('nonhuman', 'Name a fish-man, mink, giant or animal character', ['fishman', 'mink', 'giant', 'pets']);
+  pool('place', 'Name a One Piece island, location or story arc', ['island', 'arcs']);
+
+  // Too few possible answers to be fun on their own.
+  const DROP = ['o-admiral', 'o-yonko', 'o-scabbards', 'o-warlord', 'o-worstgen', 'o-crew', 'o-blackbeard', 'o-redhair', 'o-logia'];
+  for (let i = g.TRIVIA.length - 1; i >= 0; i--) if (DROP.includes(g.TRIVIA[i].id)) g.TRIVIA.splice(i, 1);
 })(globalThis);

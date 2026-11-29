@@ -12,6 +12,11 @@
     T.push(Object.assign({ cat, id, q, a }, opt || {}));
   };
 
+  // Big prompt: build() returns the same tiers shape, computed on first use.
+  g.Lazy = function (cat, id, q, build, opt) {
+    T.push(Object.assign({ cat, id, q, build }, opt || {}));
+  };
+
   // Table rows: "Name=alias=alias|POS|2015-2016,2025|fame(1-5)|TAG TAG"
   g.rows = function (text) {
     return text.trim().split('\n').map((line) => {

@@ -106,4 +106,14 @@ Jeremy Sochan|B|2025|3|
     85: 'Milwaukee Bucks|Bucks|Milwaukee; Oklahoma City Thunder|Thunder|OKC|Oklahoma City',
   });
 
+  g.L('knicks', 'k-beat', 'Name an NBA team the Knicks beat at least once from 2022-23 to 2025-26', {
+    10: 'Brooklyn Nets|Nets|Brooklyn; Philadelphia 76ers|76ers|Sixers|Philadelphia|Philly; Boston Celtics|Celtics|Boston; Indiana Pacers|Pacers|Indiana; Miami Heat|Heat|Miami',
+    30: 'Cleveland Cavaliers|Cavaliers|Cavs|Cleveland; Detroit Pistons|Pistons|Detroit; Chicago Bulls|Bulls|Chicago; Atlanta Hawks|Hawks|Atlanta; Toronto Raptors|Raptors|Toronto; Milwaukee Bucks|Bucks|Milwaukee; Los Angeles Lakers|Lakers|LA Lakers; Golden State Warriors|Warriors|Golden State; San Antonio Spurs|Spurs|San Antonio',
+    60: 'Washington Wizards|Wizards|Washington; Charlotte Hornets|Hornets|Charlotte; Orlando Magic|Magic|Orlando; Dallas Mavericks|Mavericks|Mavs|Dallas; Denver Nuggets|Nuggets|Denver; Phoenix Suns|Suns|Phoenix; Los Angeles Clippers|Clippers|LA Clippers; Minnesota Timberwolves|Timberwolves|Wolves|Minnesota; Houston Rockets|Rockets|Houston',
+    85: 'Memphis Grizzlies|Grizzlies|Memphis; New Orleans Pelicans|Pelicans|New Orleans; Sacramento Kings|Kings|Sacramento; Portland Trail Blazers|Trail Blazers|Blazers|Portland; Utah Jazz|Jazz|Utah; Oklahoma City Thunder|Thunder|OKC|Oklahoma City',
+  });
+
+  // Too few possible answers to be fun.
+  const DROP = ['k-allstar', 'k-nova', 'k-uk', 'k-rookie', 'k-40', 'k-playoffteam', 'k-long'];
+  for (let i = g.TRIVIA.length - 1; i >= 0; i--) if (DROP.includes(g.TRIVIA[i].id)) g.TRIVIA.splice(i, 1);
 })(globalThis);

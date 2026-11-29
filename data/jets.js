@@ -133,7 +133,7 @@ Wes Schweitzer|OL|2023-2024|5|
 Xavier Newman|OL|2023-2025|5|
 Tyron Smith|OL|2024|2|
 John Simpson|OL|2024-2025|3|
-Olu Fashanu|OL|2024-2025|2|D R1
+Olu Fashanu=Olumuyiwa Fashanu|OL|2024-2025|2|D R1
 Armand Membou|OL|2025|2|D R1
 Josh Myers|OL|2025|3|OSU
 Muhammad Wilkerson=Mo Wilkerson|DL|2015-2017|1|PB
@@ -278,40 +278,84 @@ Isaiah Williams|ST|2025|4|
 Kene Nwangwu|ST|2024-2025|4|
 `);
 
+  // Merge the hand-written table (fame, tags, mid-season departures) into the
+  // full official rosters in data/jets-db.js.
+  const key = (n) => n.toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+(jr|sr|ii|iii|iv|v)$/, '').replace(/\s+/g, '');
+  const SEC = ['Alabama', 'Auburn', 'Florida', 'Georgia', 'Kentucky', 'Louisiana State', 'LSU', 'Mississippi', 'Mississippi State', 'Missouri', 'South Carolina', 'Tennessee', 'Texas A&M', 'Vanderbilt', 'Arkansas'];
+  const B10 = ['Ohio State', 'Michigan', 'Michigan State', 'Penn State', 'Wisconsin', 'Iowa', 'Illinois', 'Indiana', 'Purdue', 'Minnesota', 'Nebraska', 'Northwestern', 'Rutgers', 'Maryland'];
+  const ACC = ['Clemson', 'Florida State', 'Miami', 'Miami (FL)', 'North Carolina', 'North Carolina State', 'Duke', 'Virginia', 'Virginia Tech', 'Pittsburgh', 'Louisville', 'Boston College', 'Syracuse', 'Wake Forest', 'Georgia Tech'];
+  const B12 = ['Oklahoma', 'Texas', 'Oklahoma State', 'Baylor', 'Texas Christian', 'TCU', 'Texas Tech', 'Kansas', 'Kansas State', 'Iowa State', 'West Virginia'];
+  const P12 = ['Southern California', 'USC', 'UCLA', 'Oregon', 'Oregon State', 'Washington', 'Washington State', 'Stanford', 'California', 'Arizona', 'Arizona State', 'Utah', 'Colorado'];
+  const byKey = new Map();
+  const ALL = [];
+  (g.JETS_DB || []).forEach(([name, pos, years, nums, college, draft, undrafted]) => {
+    const r = { ans: name, name, pos, years: new Set(years), nums, college, f: years.length >= 4 ? 3 : 4, tags: new Set(), hand: false };
+    if (draft) r.tags.add('D');
+    if (draft === 2) r.tags.add('R1');
+    if (undrafted) r.tags.add('UD');
+    ALL.push(r);
+    byKey.set(key(name), r);
+  });
+  R.forEach((h) => {
+    const names = h.ans.split('|');
+    const hit = names.map((n) => byKey.get(key(n))).find(Boolean);
+    if (!hit) { h.nums = []; h.college = ''; h.hand = true; ALL.push(h); return; }
+    const extra = names.filter((n) => key(n) !== key(hit.name));
+    hit.ans = [hit.name].concat(extra).join('|');
+    if (names[0].split(' ').length > 1 && key(names[0]) !== key(hit.name)) hit.ans = [names[0], hit.name].concat(names.slice(1).filter((n) => key(n) !== key(hit.name))).join('|');
+    hit.pos = h.pos; hit.f = h.f; hit.hand = true;
+    h.years.forEach((y) => hit.years.add(y));
+    h.tags.forEach((t) => hit.tags.add(t));
+  });
+
   const P = (pos) => (r) => r.pos === pos;
   const tag = (t) => (r) => r.tags.has(t);
+  const conf = (list) => (r) => list.includes(r.college);
+  const num = (a, b) => (r) => r.nums.some((n) => n >= a && n <= b);
+  const J = (id, q, fn) => g.Tb('jets', 'j-' + id, q, ALL, fn);
 
-  g.Tb('jets', 'j-any', 'Name anyone who played for the Jets from 2015 to 2026', R, () => true);
-  g.Tb('jets', 'j-qbstart', 'Name a quarterback who started a game for the Jets from 2015 to 2026', R, tag('QS'));
-  g.Tb('jets', 'j-qb', 'Name a quarterback on a Jets roster from 2015 to 2026 (backups count)', R, P('QB'));
-  g.Tb('jets', 'j-rb', 'Name a Jets running back from 2015 to 2026', R, P('RB'));
-  g.Tb('jets', 'j-wr', 'Name a Jets wide receiver from 2015 to 2026', R, P('WR'));
-  g.Tb('jets', 'j-te', 'Name a Jets tight end from 2015 to 2026', R, P('TE'));
-  g.Tb('jets', 'j-ol', 'Name a Jets offensive lineman from 2015 to 2026', R, P('OL'));
-  g.Tb('jets', 'j-dl', 'Name a Jets defensive lineman or edge rusher from 2015 to 2026', R, P('DL'));
-  g.Tb('jets', 'j-lb', 'Name a Jets linebacker from 2015 to 2026', R, P('LB'));
-  g.Tb('jets', 'j-db', 'Name a Jets cornerback or safety from 2015 to 2026', R, P('DB'));
-  g.Tb('jets', 'j-st', 'Name a Jets kicker, punter, long snapper or return specialist from 2015 to 2026', R, P('ST'));
-  g.Tb('jets', 'j-off', 'Name a Jets skill-position player (RB, WR or TE) from 2015 to 2026', R, (r) => ['RB', 'WR', 'TE'].includes(r.pos));
-  g.Tb('jets', 'j-def', 'Name anyone who played defense for the Jets from 2015 to 2026', R, (r) => ['DL', 'LB', 'DB'].includes(r.pos));
-  g.Tb('jets', 'j-r1', 'Name a Jets first-round draft pick from 2015 to 2026', R, tag('R1'));
-  g.Tb('jets', 'j-draft', 'Name any player the Jets drafted from 2015 to 2026', R, tag('D'));
-  g.Tb('jets', 'j-probowl', 'Name a player picked for the Pro Bowl as a Jet from 2015 to 2026', R, tag('PB'));
-  g.Tb('jets', 'j-tradeaway', 'Name a player the Jets traded away between 2015 and 2026', R, tag('TA'));
-  g.Tb('jets', 'j-tradein', 'Name a player the Jets acquired in a trade between 2015 and 2026', R, tag('TR'));
-  g.Tb('jets', 'j-osu', 'Name an Ohio State product who played for the Jets from 2015 to 2026', R, tag('OSU'));
-  g.Tb('jets', 'j-bama', 'Name an Alabama product who played for the Jets from 2015 to 2026', R, tag('BAMA'));
-  g.Tb('jets', 'j-1k', 'Name a Jet with a 1,000-yard rushing or receiving season from 2015 to 2026', R, tag('K'));
+  J('any', 'Name anyone who has been on the Jets roster from 2015 to 2026 (practice squad counts)', () => true);
+  J('qbstart', 'Name a quarterback who started a game for the Jets from 2015 to 2025', tag('QS'));
+  J('qb', 'Name a quarterback on a Jets roster from 2015 to 2026 (backups count)', P('QB'));
+  J('rb', 'Name a Jets running back or fullback from 2015 to 2026', P('RB'));
+  J('wr', 'Name a Jets wide receiver from 2015 to 2026', P('WR'));
+  J('te', 'Name a Jets tight end from 2015 to 2026', P('TE'));
+  J('ol', 'Name a Jets offensive lineman from 2015 to 2026', P('OL'));
+  J('dl', 'Name a Jets defensive lineman or edge rusher from 2015 to 2026', P('DL'));
+  J('lb', 'Name a Jets linebacker from 2015 to 2026', P('LB'));
+  J('db', 'Name a Jets cornerback or safety from 2015 to 2026', P('DB'));
+  J('st', 'Name a Jets kicker, punter, long snapper or return specialist from 2015 to 2026', P('ST'));
+  J('off', 'Name anyone who played offense for the Jets from 2015 to 2026', (r) => ['QB', 'RB', 'WR', 'TE', 'OL'].includes(r.pos));
+  J('skill', 'Name a Jets skill-position player (RB, WR or TE) from 2015 to 2026', (r) => ['RB', 'WR', 'TE'].includes(r.pos));
+  J('def', 'Name anyone who played defense for the Jets from 2015 to 2026', (r) => ['DL', 'LB', 'DB'].includes(r.pos));
+  J('r1', 'Name a Jets first-round draft pick from 2015 to 2026', tag('R1'));
+  J('draft', 'Name any player the Jets drafted from 2015 to 2026', tag('D'));
+  J('undrafted', 'Name a player on the Jets from 2015 to 2026 who went undrafted', tag('UD'));
+  J('probowl', 'Name a player picked for the Pro Bowl as a Jet from 2015 to 2025', tag('PB'));
+  J('tradeaway', 'Name a player the Jets traded away between 2015 and 2025', tag('TA'));
+  J('tradein', 'Name a player the Jets acquired in a trade between 2015 and 2025', tag('TR'));
+  J('one', 'Name a player who was on the Jets for only one season between 2015 and 2026', (r) => r.years.size === 1);
+  J('four', 'Name a player who was on the Jets for four or more seasons between 2015 and 2026', (r) => r.years.size >= 4);
+  J('sec', 'Name a Jet from 2015 to 2026 who played college football in the SEC', conf(SEC));
+  J('bigten', 'Name a Jet from 2015 to 2026 who played college football in the Big Ten', conf(B10));
+  J('acc', 'Name a Jet from 2015 to 2026 who played college football in the ACC', conf(ACC));
+  J('big12', 'Name a Jet from 2015 to 2026 who played college football in the Big 12', conf(B12));
+  J('pac12', 'Name a Jet from 2015 to 2026 who played college football in the Pac-12', conf(P12));
+  [[1, 9, 'a single-digit jersey number'], [10, 19, 'a jersey number in the teens'], [20, 29, 'a jersey number in the 20s'], [30, 39, 'a jersey number in the 30s'],
+    [40, 49, 'a jersey number in the 40s'], [50, 59, 'a jersey number in the 50s'], [60, 79, 'a jersey number in the 60s or 70s'], [80, 89, 'a jersey number in the 80s'], [90, 99, 'a jersey number in the 90s']]
+    .forEach(([a, b, label]) => J('n' + a, `Name a Jet who wore ${label} between 2015 and 2026`, num(a, b)));
   const notes = {
-    2015: 'the 10-6 team that just missed the playoffs',
-    2016: 'the 5-11 team', 2017: 'the 5-11 team', 2018: "Sam Darnold's rookie year",
+    2015: 'the 10-6 team that just missed the playoffs', 2016: 'the 5-11 team', 2017: 'the 5-11 team', 2018: "Sam Darnold's rookie year",
     2019: "Adam Gase's first year", 2020: 'the 2-14 team', 2021: "Zach Wilson's rookie year",
     2022: 'the Sauce Gardner and Garrett Wilson rookie year', 2023: 'the year Aaron Rodgers got hurt four snaps in',
-    2024: "Rodgers' full season", 2025: "Aaron Glenn's first year",
+    2024: "Rodgers' full season", 2025: "Aaron Glenn's first year", 2026: 'this season',
   };
-  for (let y = 2015; y <= 2025; y++) {
-    g.Tb('jets', 'j-y' + y, `Name a player on the ${y} Jets (${notes[y]})`, R, (r) => r.years.has(y));
-  }
+  for (let y = 2015; y <= 2026; y++) J('y' + y, `Name a player on the ${y} Jets (${notes[y]})`, (r) => r.years.has(y));
+  [[2015, 2018, 'Todd Bowles'], [2019, 2020, 'Adam Gase'], [2021, 2024, 'Robert Saleh'], [2025, 2026, 'Aaron Glenn']].forEach(([a, b, coach]) => {
+    const era = (r) => { for (let y = a; y <= b; y++) if (r.years.has(y)) return true; return false; };
+    J('off' + a, `Name an offensive player from the ${coach} era Jets (${a}–${b})`, (r) => era(r) && ['QB', 'RB', 'WR', 'TE', 'OL'].includes(r.pos));
+    J('def' + a, `Name a defensive player from the ${coach} era Jets (${a}–${b})`, (r) => era(r) && ['DL', 'LB', 'DB'].includes(r.pos));
+  });
 
   g.L('jets', 'j-staff', 'Name a Jets head coach, general manager or coordinator from 2015 to 2026', {
     10: 'Robert Saleh; Aaron Glenn; Todd Bowles; Adam Gase',
