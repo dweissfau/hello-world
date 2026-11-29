@@ -1,6 +1,6 @@
 // Sanity-check the question banks: node scripts/check-data.js
 const path = require('path');
-for (const f of ['_h', 'jets-db', 'jets', 'knicks', 'onepiece', 'movies-db', 'movies']) require(path.join('..', 'data', f + '.js'));
+for (const f of ['_h', 'jets-db', 'jets', 'knicks', 'onepiece', 'movies-db', 'movies', '_cap']) require(path.join('..', 'data', f + '.js'));
 require('../engine.js');
 const E = globalThis.ENGINE;
 let bad = 0;
@@ -27,6 +27,7 @@ for (const p of TRIVIA) {
   }
 }
 sizes.sort((x, y) => x[0] - y[0]);
+console.log('largest:', sizes.slice(-6).map((x) => x[1] + '=' + x[0]).join(' '));
 console.log('smallest:', sizes.slice(0, 12).map((x) => x[1] + '=' + x[0]).join(' '));
 console.log('median answers per prompt:', sizes[Math.floor(sizes.length / 2)][0]);
 console.log('prompts per category:', per, 'total', TRIVIA.length);

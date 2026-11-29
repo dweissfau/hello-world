@@ -31,7 +31,7 @@
       seen.add(key);
       const v = m[2];
       const k = n < 2 || v >= 500 ? 10 : v >= 150 ? 30 : v >= 40 ? 60 : 85;
-      const str = ALIAS[m[0]] ? m[0] + '|' + ALIAS[m[0]] : m[0];
+      const str = [m[0]].concat(ALIAS[m[0]] ? [ALIAS[m[0]]] : [], m[4] ? [m[4]] : []).join('|');
       if (k === 85 && v >= 12) gems.push(str);
       a[k].push(str);
     });
@@ -44,42 +44,28 @@
     }
     return a;
   }
-  const all = DB.m.map((_, i) => i); // already sorted most popular first
-  const D = (id, q, pick) => g.Lazy('movies', 'm-' + id, q, () => tiers(typeof pick === 'function' ? all.filter((i) => pick(DB.m[i])) : pick, id));
+  // Every generated prompt is capped at the 100 most popular answers.
+  const CAP = 100;
+  const D = (id, q, list) => g.Lazy('movies', 'm-' + id, q, () => tiers(list.slice(0, CAP), id));
 
-  D('any', 'Name any movie', () => true);
-  [[1960, 1979, 'the 1960s or 1970s'], [1980, 1989, 'the 1980s'], [1990, 1999, 'the 1990s'], [2000, 2009, 'the 2000s'], [2010, 2019, 'the 2010s'], [2020, 2026, 'the 2020s']]
-    .forEach(([a, b, label]) => D('dec' + a, `Name a movie released in ${label}`, (m) => m[1] >= a && m[1] <= b));
-  for (let y = 1980; y <= 2025; y++) D('y' + y, `Name a movie released in ${y}`, (m) => m[1] === y);
-
+  // One genre in one year, wherever that gives 15 to 100 movies.
   const GQ = {
     Action: 'an action movie', Adventure: 'an adventure movie', Comedy: 'a comedy', Drama: 'a drama',
     Horror: 'a horror movie', 'Science Fiction': 'a science fiction movie', Animation: 'an animated movie',
-    War: 'a war movie', Crime: 'a crime movie', Romance: 'a romance movie', Musical: 'a musical',
-    Western: 'a western', Fantasy: 'a fantasy movie', Thriller: 'a thriller', Family: 'a family movie',
-    Sports: 'a sports movie', Superhero: 'a superhero movie', Mystery: 'a mystery movie',
-    Biography: 'a biopic (a movie about a real person)', Documentary: 'a documentary',
+    Crime: 'a crime movie', Romance: 'a romance movie', Fantasy: 'a fantasy movie', Thriller: 'a thriller',
+    Family: 'a family movie',
   };
-  DB.genres.forEach((name, bit) => D('g-' + slug(name), `Name ${GQ[name]}`, (m) => m[3] & (1 << bit)));
-
-  // Two-genre and genre-by-era mixes.
-  const bit = (n) => 1 << DB.genres.indexOf(n);
-  [['Action', 'Comedy', 'an action comedy'], ['Romance', 'Comedy', 'a romantic comedy'], ['Horror', 'Comedy', 'a horror comedy'],
-    ['Science Fiction', 'Action', 'a sci-fi action movie'], ['Crime', 'Drama', 'a crime drama'], ['Animation', 'Family', 'an animated family movie']]
-    .forEach(([x, y, label]) => D('mix-' + slug(x + ' ' + y), `Name ${label}`, (m) => (m[3] & bit(x)) && (m[3] & bit(y))));
-  [['Comedy', 'a comedy'], ['Horror', 'a horror movie'], ['Action', 'an action movie']].forEach(([gn, label]) => {
-    [[1980, 1989, '1980s'], [1990, 1999, '1990s'], [2000, 2009, '2000s'], [2010, 2026, '2010s or 2020s']].forEach(([a, b, era]) =>
-      D('era-' + slug(gn) + a, `Name ${label} from the ${era}`, (m) => (m[3] & bit(gn)) && m[1] >= a && m[1] <= b));
+  const buckets = {};
+  DB.m.forEach((m, i) => {
+    if (m[1] < 1995) return; // older years are too hard to place
+    DB.genres.forEach((name, b) => {
+      if (GQ[name] && (m[3] & (1 << b))) (buckets[name + '|' + m[1]] = buckets[name + '|' + m[1]] || []).push(i);
+    });
   });
-
-  // Title games.
-  const COLORS = /\b(red|blue|green|black|white|yellow|pink|purple|orange|gold|golden|silver|grey|gray|brown|scarlet|crimson)\b/i;
-  D('t-oneword', 'Name a movie with a one-word title', (m) => /^[A-Za-z0-9\u00C0-\u017F]+$/.test(m[0]));
-  D('t-number', 'Name a movie with a number in its title', (m) => /\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|hundred|thousand|million)\b/i.test(m[0]));
-  D('t-color', 'Name a movie with a color in its title', (m) => COLORS.test(m[0]));
-  D('t-the', 'Name a movie whose title starts with "The"', (m) => /^The /.test(m[0]));
-  D('t-sequel', 'Name a numbered sequel (a movie with 2 or higher, or a "Part", in its title)', (m) => /(\s([2-9]|1\d)\b(?!\d)|\b(II|III|IV|VI|VII|VIII)\b|\bPart\b)/.test(m[0]) && !/^\d/.test(m[0]));
-  D('t-name', 'Name a movie with a man\'s or woman\'s first name in its title', (m) => /\b(John|Jack|Harry|Billy|Bill|Tom|Tommy|Jim|Jimmy|Joe|Johnny|Max|Sam|Ben|Charlie|Frank|George|Henry|James|Michael|Mike|Peter|Paul|David|Bob|Bobby|Ray|Eddie|Fred|Freddy|Jason|Rocky|Annie|Mary|Alice|Anna|Carrie|Emma|Jane|Julia|Juliet|Lucy|Rosemary|Sally|Susan|Thelma|Louise|Amy|Erin|Rose|Mrs|Mr|Ted|Dave|Larry|Marley|Ferris|Forrest|Napoleon|Austin|Bruce|Chuck|Nemo|Hugo|Arthur|Barry|Jerry|Juno|Carol|Oliver|Molly|Stuart|Dora|Wonka|Willy|Bonnie|Clyde|Lolita|Rudy|Ali|Selena|Elvis|Lincoln|Kate|Leopold|Ronnie|Roger|Benny|Joon|Derek|Zack|Miri|Benjamin|Erin|Donnie|Jackie|Tommy|Maggie)\b/.test(m[0]));
+  Object.keys(buckets).forEach((k) => {
+    const [name, year] = k.split('|');
+    if (buckets[k].length >= 15 && buckets[k].length <= CAP) D('gy-' + slug(name) + '-' + year, `Name ${GQ[name]} released in ${year}`, buckets[k]);
+  });
 
   Object.keys(DB.people).forEach((name) => D('p-' + slug(name), `Name a movie with ${name} in it`, DB.people[name]));
   Object.keys(DB.directors).forEach((name) => D('d-' + slug(name), `Name a movie directed by ${name}`, DB.directors[name]));
