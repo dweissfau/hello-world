@@ -4,7 +4,7 @@
   const MAX = 130;
   for (let i = g.TRIVIA.length - 1; i >= 0; i--) {
     const p = g.TRIVIA[i];
-    if (!p.a) continue;
+    if (!p.a || p.keep) continue;
     const n = Object.keys(p.a).reduce((t, k) => t + p.a[k].length, 0);
     if (n > MAX) g.TRIVIA.splice(i, 1);
   }

@@ -312,7 +312,8 @@ Kene Nwangwu|ST|2024-2025|4|
   const tag = (t) => (r) => r.tags.has(t);
   const conf = (list) => (r) => list.includes(r.college);
   const num = (a, b) => (r) => r.nums.some((n) => n >= a && n <= b);
-  const J = (id, q, fn) => g.Tb('jets', 'j-' + id, q, ALL, fn);
+  const J = (id, q, fn, opt) => g.Tb('jets', 'j-' + id, q, ALL, fn, opt);
+  const KEEP = { keep: true }; // asked for by name, so exempt from the size cap
 
   J('any', 'Name anyone who has been on the Jets roster from 2015 to 2026 (practice squad counts)', () => true);
   J('qbstart', 'Name a quarterback who started a game for the Jets from 2015 to 2025', tag('QS'));
@@ -334,7 +335,7 @@ Kene Nwangwu|ST|2024-2025|4|
   J('probowl', 'Name a player picked for the Pro Bowl as a Jet from 2015 to 2025', tag('PB'));
   J('tradeaway', 'Name a player the Jets traded away between 2015 and 2025', tag('TA'));
   J('tradein', 'Name a player the Jets acquired in a trade between 2015 and 2025', tag('TR'));
-  J('one', 'Name a player who was on the Jets for only one season between 2015 and 2026', (r) => r.years.size === 1);
+  J('one', 'Name a player who was on the Jets for only one season between 2015 and 2026', (r) => r.years.size === 1, KEEP);
   J('four', 'Name a player who was on the Jets for four or more seasons between 2015 and 2026', (r) => r.years.size >= 4);
   J('sec', 'Name a Jet from 2015 to 2026 who played college football in the SEC', conf(SEC));
   J('bigten', 'Name a Jet from 2015 to 2026 who played college football in the Big Ten', conf(B10));
@@ -343,7 +344,7 @@ Kene Nwangwu|ST|2024-2025|4|
   J('pac12', 'Name a Jet from 2015 to 2026 who played college football in the Pac-12', conf(P12));
   [[1, 9, 'a single-digit jersey number'], [10, 19, 'a jersey number in the teens'], [20, 29, 'a jersey number in the 20s'], [30, 39, 'a jersey number in the 30s'],
     [40, 49, 'a jersey number in the 40s'], [50, 59, 'a jersey number in the 50s'], [60, 79, 'a jersey number in the 60s or 70s'], [80, 89, 'a jersey number in the 80s'], [90, 99, 'a jersey number in the 90s']]
-    .forEach(([a, b, label]) => J('n' + a, `Name a Jet who wore ${label} between 2015 and 2026`, num(a, b)));
+    .forEach(([a, b, label]) => J('n' + a, `Name a Jet who wore ${label} between 2015 and 2026`, num(a, b), KEEP));
   const notes = {
     2015: 'the 10-6 team that just missed the playoffs', 2016: 'the 5-11 team', 2017: 'the 5-11 team', 2018: "Sam Darnold's rookie year",
     2019: "Adam Gase's first year", 2020: 'the 2-14 team', 2021: "Zach Wilson's rookie year",
@@ -353,7 +354,7 @@ Kene Nwangwu|ST|2024-2025|4|
   for (let y = 2015; y <= 2026; y++) J('y' + y, `Name a player on the ${y} Jets (${notes[y]})`, (r) => r.years.has(y));
   [[2015, 2018, 'Todd Bowles'], [2019, 2020, 'Adam Gase'], [2021, 2024, 'Robert Saleh'], [2025, 2026, 'Aaron Glenn']].forEach(([a, b, coach]) => {
     const era = (r) => { for (let y = a; y <= b; y++) if (r.years.has(y)) return true; return false; };
-    J('off' + a, `Name an offensive player from the ${coach} era Jets (${a}–${b})`, (r) => era(r) && ['QB', 'RB', 'WR', 'TE', 'OL'].includes(r.pos));
+    J('off' + a, `Name an offensive player from the ${coach} era Jets (${a}–${b})`, (r) => era(r) && ['QB', 'RB', 'WR', 'TE', 'OL'].includes(r.pos), KEEP);
     J('def' + a, `Name a defensive player from the ${coach} era Jets (${a}–${b})`, (r) => era(r) && ['DL', 'LB', 'DB'].includes(r.pos));
   });
 
