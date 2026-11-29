@@ -1,0 +1,11 @@
+{
+  "name": "deep-bench",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Daily rare-answer trivia for two friends: Jets, Knicks, One Piece and movies.",
+  "scripts": {
+    "dev": "DEV_MEMORY_DB=1 node dev-server.js",
+    "check": "node scripts/check-data.js"
+  },
+  "engines": { "node": ">=18" }
+}
